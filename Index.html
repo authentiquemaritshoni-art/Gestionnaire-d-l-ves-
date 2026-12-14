@@ -1,0 +1,1553 @@
+```html
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestion Scolaire & Proclamation Primaire RDC (EPST)</title>
+  <!-- Police Inter moderne et lisible -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons via CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            pearl: '#F8FAFC',
+            slateDeep: '#1E293B',
+            sage: {
+              DEFAULT: '#2D6A4F',
+              light: '#3A7D5C',
+              soft: '#ECFDF5',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #F8FAFC;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Masquer les flèches des champs numériques sur mobile pour un rendu épuré */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    /* Règles d'impression propres pour Bulletin & Palmarès PDF */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #print-zone, #print-zone * {
+        visibility: visible;
+      }
+      #print-zone {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        background: #FFFFFF !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        box-shadow: none !important;
+        border: none !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-20 md:pb-8">
+
+  <!-- ===================================================================== -->
+  <!-- EN-TÊTE DE L'APPLICATION                                              -->
+  <!-- ===================================================================== -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-[#2D6A4F] text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+        </div>
+        <div>
+          <h1 id="header-school-name" class="text-base sm:text-lg font-bold text-[#1E293B] leading-tight">
+            Complexe Scolaire Les Érudits
+          </h1>
+          <p id="header-school-meta" class="text-xs text-slate-500">
+            RDC • EPST • Année 2026-2027
+          </p>
+        </div>
+      </div>
+
+      <!-- Sélecteur de classe rapide -->
+      <div class="flex items-center gap-2">
+        <label for="class-selector" class="text-xs font-medium text-slate-500 hidden sm:inline">Classe :</label>
+        <select id="class-selector" onchange="changeClass(this.value)"
+          class="bg-[#F8FAFC] border border-slate-200 text-[#1E293B] text-sm font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30">
+          <option value="1ère Primaire">1ère Année Primaire</option>
+          <option value="2ème Primaire">2ème Année Primaire</option>
+          <option value="3ème Primaire">3ème Année Primaire</option>
+          <option value="4ème Primaire">4ème Année Primaire</option>
+          <option value="5ème Primaire">5ème Année Primaire</option>
+          <option value="6ème Primaire" selected>6ème Année Primaire</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Navigation Desktop (Onglets supérieurs) -->
+    <nav class="hidden md:block bg-[#F8FAFC]/70 border-t border-slate-100">
+      <div class="max-w-7xl mx-auto px-6 flex items-center gap-2 py-2">
+        <button onclick="switchTab('eleves')" id="desk-tab-eleves"
+          class="nav-btn-desk flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="users" class="w-4 h-4"></i> Élèves & Registre
+        </button>
+        <button onclick="switchTab('cotation')" id="desk-tab-cotation"
+          class="nav-btn-desk flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="edit-3" class="w-4 h-4"></i> Saisie des Points
+        </button>
+        <button onclick="switchTab('proclamation')" id="desk-tab-proclamation"
+          class="nav-btn-desk flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="award" class="w-4 h-4"></i> Proclamation & Palmarès
+        </button>
+        <button onclick="switchTab('parametres')" id="desk-tab-parametres"
+          class="nav-btn-desk flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all">
+          <i data-lucide="settings" class="w-4 h-4"></i> Paramètres & Branches
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- CONTENU PRINCIPAL                                                     -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Cartes de synthèse (KPI) de la classe active -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 mb-1">
+          <span class="text-xs font-medium">Effectif Classe</span>
+          <i data-lucide="users" class="w-4 h-4 text-[#1E293B]"></i>
+        </div>
+        <p id="kpi-total" class="text-2xl font-extrabold text-[#1E293B]">0</p>
+        <p id="kpi-gender" class="text-[11px] text-slate-400 mt-0.5">0 Filles • 0 Garçons</p>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 mb-1">
+          <span class="text-xs font-medium">Taux de Réussite</span>
+          <i data-lucide="trending-up" class="w-4 h-4 text-[#2D6A4F]"></i>
+        </div>
+        <p id="kpi-pass-rate" class="text-2xl font-extrabold text-[#2D6A4F]">0%</p>
+        <p id="kpi-pass-count" class="text-[11px] text-slate-500 mt-0.5">0 admis / 0 ajournés</p>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 mb-1">
+          <span class="text-xs font-medium">Moyenne Classe</span>
+          <i data-lucide="bar-chart-2" class="w-4 h-4 text-slate-600"></i>
+        </div>
+        <p id="kpi-avg" class="text-2xl font-extrabold text-[#1E293B]">0%</p>
+        <p class="text-[11px] text-slate-400 mt-0.5">Seuil légal RDC : 50%</p>
+      </div>
+
+      <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 mb-1">
+          <span class="text-xs font-medium">Meilleur Score</span>
+          <i data-lucide="award" class="w-4 h-4 text-amber-600"></i>
+        </div>
+        <p id="kpi-top-score" class="text-2xl font-extrabold text-[#1E293B]">0%</p>
+        <p id="kpi-top-student" class="text-[11px] text-slate-500 truncate mt-0.5">—</p>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VUE 1 : ÉLÈVES & REGISTRE                                           -->
+    <!-- =================================================================== -->
+    <section id="view-eleves" class="space-y-4">
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[#1E293B]">Registre des Élèves</h2>
+          <p class="text-xs text-slate-500">Inscrivez, modifiez ou consultez le bulletin d'un élève.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 sm:w-56">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="search-student" oninput="renderStudents()" placeholder="Rechercher un nom..."
+              class="w-full pl-9 pr-3 py-2 text-sm bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30" />
+          </div>
+          <button onclick="openStudentModal()"
+            class="inline-flex items-center gap-2 bg-[#2D6A4F] hover:bg-[#24553F] text-white text-sm font-semibold px-4 py-2.5 rounded-xl shadow-sm transition-colors">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Inscrire un élève</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Liste responsive des élèves -->
+      <div id="students-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+        <!-- Généré dynamiquement en JS -->
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VUE 2 : SAISIE DES POINTS (COTATION PAR PÉRIODE & EXAMEN)           -->
+    <!-- =================================================================== -->
+    <section id="view-cotation" class="hidden space-y-4">
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-[#1E293B]">Saisie des Points par Évaluation</h2>
+            <p class="text-xs text-slate-500">Les examens valent automatiquement le double du maximum d'une période.</p>
+          </div>
+
+          <!-- Sélecteur d'évaluation (P1, P2, Ex1, P3, P4, Ex2) -->
+          <div class="flex items-center gap-2">
+            <label for="eval-selector" class="text-xs font-semibold text-slate-600">Évaluation :</label>
+            <select id="eval-selector" onchange="renderGradeEntry()"
+              class="bg-[#F8FAFC] border border-slate-200 text-[#1E293B] text-sm font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30">
+              <option value="p1">1ère Période (Semestre 1)</option>
+              <option value="p2">2ème Période (Semestre 1)</option>
+              <option value="ex1">Examen 1er Semestre (Max ×2)</option>
+              <option value="p3">3ème Période (Semestre 2)</option>
+              <option value="p4">4ème Période (Semestre 2)</option>
+              <option value="ex2">Examen 2ème Semestre (Max ×2)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tableau de saisie des notes -->
+        <div class="overflow-x-auto -mx-4 sm:mx-0">
+          <table class="w-full text-left border-collapse min-w-[680px]">
+            <thead>
+              <tr id="grade-table-head" class="bg-[#F8FAFC] border-y border-slate-200 text-xs font-semibold text-slate-600">
+                <!-- En-têtes dynamiques -->
+              </tr>
+            </thead>
+            <tbody id="grade-table-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Lignes dynamiques -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VUE 3 : PROCLAMATION OFFICIELLE & PALMARÈS                          -->
+    <!-- =================================================================== -->
+    <section id="view-proclamation" class="hidden space-y-4">
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-[#1E293B]">Proclamation Automatique (Normes EPST)</h2>
+          <p class="text-xs text-slate-500">Classement par ordre de mérite, pourcentage et mention officielle RDC.</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <select id="proclamation-scope" onchange="renderProclamation()"
+            class="bg-[#F8FAFC] border border-slate-200 text-[#1E293B] text-sm font-semibold rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30">
+            <option value="annuel">Proclamation Annuelle (Générale)</option>
+            <option value="sem1">1er Semestre (P1 + P2 + Exam 1)</option>
+            <option value="sem2">2ème Semestre (P3 + P4 + Exam 2)</option>
+            <option value="p1">1ère Période uniquement</option>
+            <option value="p2">2ème Période uniquement</option>
+            <option value="p3">3ème Période uniquement</option>
+            <option value="p4">4ème Période uniquement</option>
+          </select>
+
+          <button onclick="exportPalmaresCSV()"
+            class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-[#1E293B] text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-colors">
+            <i data-lucide="download" class="w-4 h-4"></i> Excel (CSV)
+          </button>
+
+          <button onclick="printPalmares()"
+            class="inline-flex items-center gap-1.5 bg-[#1E293B] hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl transition-colors">
+            <i data-lucide="printer" class="w-4 h-4"></i> Imprimer / PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- Légende des mentions officielles RDC -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
+        <div class="bg-emerald-50/80 border border-emerald-200/70 rounded-xl px-3 py-2 flex items-center justify-between">
+          <span class="font-semibold text-emerald-900">≥ 80%</span>
+          <span class="text-emerald-700 font-medium">Grande Distinction</span>
+        </div>
+        <div class="bg-teal-50/80 border border-teal-200/70 rounded-xl px-3 py-2 flex items-center justify-between">
+          <span class="font-semibold text-teal-900">70% – 79.9%</span>
+          <span class="text-teal-700 font-medium">Distinction</span>
+        </div>
+        <div class="bg-sky-50/80 border border-sky-200/70 rounded-xl px-3 py-2 flex items-center justify-between">
+          <span class="font-semibold text-sky-900">50% – 69.9%</span>
+          <span class="text-sky-700 font-medium">Satisfaction</span>
+        </div>
+        <div class="bg-rose-50/80 border border-rose-200/70 rounded-xl px-3 py-2 flex items-center justify-between">
+          <span class="font-semibold text-rose-900">&lt; 50%</span>
+          <span class="text-rose-700 font-medium">Ajourné (Échec)</span>
+        </div>
+      </div>
+
+      <!-- Tableau du Palmarès -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse min-w-[650px]">
+            <thead>
+              <tr class="bg-[#F8FAFC] border-b border-slate-200 text-xs font-semibold text-slate-600">
+                <th class="py-3.5 px-4">Place</th>
+                <th class="py-3.5 px-4">Matricule</th>
+                <th class="py-3.5 px-4">Nom, Post-nom & Prénom</th>
+                <th class="py-3.5 px-4 text-center">Sexe</th>
+                <th class="py-3.5 px-4 text-right">Points</th>
+                <th class="py-3.5 px-4 text-right">Pourcentage</th>
+                <th class="py-3.5 px-4">Mention & Décision</th>
+                <th class="py-3.5 px-4 text-right">Bulletin</th>
+              </tr>
+            </thead>
+            <tbody id="palmares-body" class="divide-y divide-slate-100 text-sm">
+              <!-- Généré dynamiquement -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- VUE 4 : PARAMÈTRES DE L'ÉCOLE, BRANCHES & SAUVEGARDE                -->
+    <!-- =================================================================== -->
+    <section id="view-parametres" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Informations de l'école -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+        <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+          <i data-lucide="school" class="w-5 h-5 text-[#2D6A4F]"></i>
+          <h2 class="text-base font-bold text-[#1E293B]">Identité de l'Établissement</h2>
+        </div>
+
+        <div class="space-y-3 text-sm">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nom de l'école</label>
+            <input type="text" id="set-school-name"
+              class="w-full px-3.5 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30" />
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Province / Sous-Division</label>
+              <input type="text" id="set-school-province"
+                class="w-full px-3.5 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Année Scolaire</label>
+              <input type="text" id="set-school-year"
+                class="w-full px-3.5 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Directeur / Directrice d'école</label>
+            <input type="text" id="set-school-director"
+              class="w-full px-3.5 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30" />
+          </div>
+          <button onclick="saveSchoolSettings()"
+            class="w-full sm:w-auto bg-[#2D6A4F] hover:bg-[#24553F] text-white font-semibold px-5 py-2.5 rounded-xl transition-colors">
+            Enregistrer les informations
+          </button>
+        </div>
+      </div>
+
+      <!-- Configuration des maxima par branche & Sauvegarde -->
+      <div class="space-y-6">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+          <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+            <i data-lucide="book-open" class="w-5 h-5 text-[#1E293B]"></i>
+            <div>
+              <h2 class="text-base font-bold text-[#1E293B]">Branches & Maxima par Période</h2>
+              <p class="text-xs text-slate-500">Adaptez les maxima selon le degré (Élémentaire, Moyen, Terminal).</p>
+            </div>
+          </div>
+
+          <div id="subjects-config-list" class="space-y-2.5">
+            <!-- Généré dynamiquement -->
+          </div>
+          <button onclick="saveSubjectsConfig()"
+            class="bg-[#1E293B] hover:bg-slate-800 text-white text-sm font-semibold px-4 py-2 rounded-xl transition-colors">
+            Appliquer les maxima
+          </button>
+        </div>
+
+        <!-- Sauvegarde & Réinitialisation -->
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+          <h3 class="text-sm font-bold text-[#1E293B]">Sauvegarde & Transfert des Données</h3>
+          <p class="text-xs text-slate-500">
+            Toutes vos données sont sauvegardées automatiquement sur ce téléphone. Exportez un fichier de secours pour les transférer vers un autre appareil.
+          </p>
+          <div class="flex flex-wrap gap-2 pt-1">
+            <button onclick="exportBackupJSON()"
+              class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-[#1E293B] text-xs font-semibold px-3.5 py-2 rounded-xl">
+              <i data-lucide="download" class="w-4 h-4"></i> Sauvegarder (.JSON)
+            </button>
+            <label class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 text-[#1E293B] text-xs font-semibold px-3.5 py-2 rounded-xl cursor-pointer">
+              <i data-lucide="upload" class="w-4 h-4"></i> Restaurer (.JSON)
+              <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+            </label>
+            <button onclick="askResetAll()"
+              class="inline-flex items-center gap-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold px-3.5 py-2 rounded-xl">
+              <i data-lucide="trash-2" class="w-4 h-4"></i> Vider la liste démo
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- BARRE DE NAVIGATION MOBILE (BAS DE L'ÉCRAN)                           -->
+  <!-- ===================================================================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 px-2 py-1.5 flex justify-around items-center shadow-lg">
+    <button onclick="switchTab('eleves')" id="mob-tab-eleves"
+      class="nav-btn-mob flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-[11px] font-semibold">
+      <i data-lucide="users" class="w-5 h-5"></i>
+      <span>Élèves</span>
+    </button>
+    <button onclick="switchTab('cotation')" id="mob-tab-cotation"
+      class="nav-btn-mob flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-[11px] font-semibold">
+      <i data-lucide="edit-3" class="w-5 h-5"></i>
+      <span>Points</span>
+    </button>
+    <button onclick="switchTab('proclamation')" id="mob-tab-proclamation"
+      class="nav-btn-mob flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-[11px] font-semibold">
+      <i data-lucide="award" class="w-5 h-5"></i>
+      <span>Proclamation</span>
+    </button>
+    <button onclick="switchTab('parametres')" id="mob-tab-parametres"
+      class="nav-btn-mob flex flex-col items-center gap-1 py-1 px-3 rounded-xl text-[11px] font-semibold">
+      <i data-lucide="settings" class="w-5 h-5"></i>
+      <span>École</span>
+    </button>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- MODALE INSCRIPTION / MODIFICATION ÉLÈVE                               -->
+  <!-- ===================================================================== -->
+  <div id="student-modal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-md rounded-2xl border border-slate-200 shadow-xl overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-student-title" class="text-base font-bold text-[#1E293B]">Inscrire un élève</h3>
+        <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form onsubmit="saveStudentForm(event)" class="p-5 space-y-3.5 text-sm">
+        <input type="hidden" id="form-student-id" />
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">N° Matricule</label>
+            <input type="text" id="form-student-matricule" required
+              class="w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Sexe</label>
+            <select id="form-student-sex"
+              class="w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30">
+              <option value="M">Masculin (M)</option>
+              <option value="F">Féminin (F)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nom de famille *</label>
+          <input type="text" id="form-student-nom" required placeholder="Ex: MUKENDI"
+            class="w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl uppercase focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Post-nom *</label>
+            <input type="text" id="form-student-postnom" required placeholder="Ex: KABONGO"
+              class="w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl uppercase focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Prénom *</label>
+            <input type="text" id="form-student-prenom" required placeholder="Ex: Grâce"
+              class="w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Date de naissance</label>
+            <input type="date" id="form-student-dob"
+              class="w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Classe</label>
+            <select id="form-student-class"
+              class="w-full px-3 py-2 bg-[#F8FAFC] border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30">
+              <option value="1ère Primaire">1ère Primaire</option>
+              <option value="2ème Primaire">2ème Primaire</option>
+              <option value="3ème Primaire">3ème Primaire</option>
+              <option value="4ème Primaire">4ème Primaire</option>
+              <option value="5ème Primaire">5ème Primaire</option>
+              <option value="6ème Primaire">6ème Primaire</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-3 flex justify-end gap-2">
+          <button type="button" onclick="closeStudentModal()"
+            class="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold">
+            Annuler
+          </button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-[#2D6A4F] hover:bg-[#24553F] text-white font-semibold shadow-sm">
+            Enregistrer
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALE BULLETIN SCOLAIRE OFFICIEL RDC (IMPRIMABLE)                    -->
+  <!-- ===================================================================== -->
+  <div id="bulletin-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-4xl rounded-2xl border border-slate-200 shadow-2xl overflow-hidden my-auto">
+      <div class="no-print px-5 py-3.5 bg-[#F8FAFC] border-b border-slate-200 flex items-center justify-between">
+        <span class="text-sm font-bold text-[#1E293B]">Aperçu du Bulletin Scolaire Officiel</span>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()"
+            class="inline-flex items-center gap-1.5 bg-[#2D6A4F] hover:bg-[#24553F] text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl">
+            <i data-lucide="printer" class="w-4 h-4"></i> Imprimer / Sauver PDF
+          </button>
+          <button onclick="closeBulletinModal()" class="p-1.5 text-slate-500 hover:text-slate-800 rounded-lg">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Zone imprimable -->
+      <div id="print-zone" class="p-5 sm:p-8 bg-white text-[#1E293B]">
+        <!-- Contenu du bulletin ou du palmarès injecté ici -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALE DE CONFIRMATION PERSONNALISÉE (SANS window.confirm)            -->
+  <!-- ===================================================================== -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/40 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl border border-slate-200 p-5 shadow-xl space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold text-[#1E293B]">Confirmation</h3>
+      <p id="confirm-message" class="text-sm text-slate-600">Voulez-vous continuer ?</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">
+          Annuler
+        </button>
+        <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white">
+          Confirmer
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast flottante -->
+  <div id="toast" class="fixed top-20 right-4 z-50 hidden items-center gap-2.5 bg-[#1E293B] text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-lg">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toast-msg">Action effectuée</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIQUE JAVASCRIPT COMPLÈTE (SYSTÈME PRIMAIRE RDC)                    -->
+  <!-- ===================================================================== -->
+  <script>
+    // 1. CONFIGURATION INITIALE & DONNÉES DE DÉMONSTRATION
+    const STORAGE_KEY = 'rdc_epst_school_app_v1';
+
+    const DEFAULT_SUBJECTS = [
+      { id: 'fr', name: 'Français (Lecture, Écriture, Grammaire)', max: 40 },
+      { id: 'math', name: 'Mathématiques (Numération, Opérations, Géométrie)', max: 40 },
+      { id: 'eveil', name: 'Éveil & Éducation Civique et Morale', max: 20 },
+      { id: 'sciences', name: 'Sciences & Environnement', max: 20 },
+      { id: 'histgeo', name: 'Histoire & Géographie', max: 20 },
+      { id: 'arts', name: 'Éducation Physique, Dessin & Chant', max: 10 },
+    ];
+
+    const DEMO_STUDENTS = [
+      {
+        id: 'st-1',
+        matricule: 'RDC-2026-001',
+        nom: 'MUKENDI',
+        postnom: 'KABONGO',
+        prenom: 'Grâce',
+        sex: 'F',
+        dob: '2014-05-12',
+        className: '6ème Primaire',
+        grades: {
+          fr: { p1: 35, p2: 36, ex1: 72, p3: 37, p4: 38, ex2: 75 },
+          math: { p1: 34, p2: 35, ex1: 70, p3: 36, p4: 37, ex2: 74 },
+          eveil: { p1: 18, p2: 17, ex1: 36, p3: 18, p4: 19, ex2: 38 },
+          sciences: { p1: 17, p2: 18, ex1: 35, p3: 18, p4: 18, ex2: 36 },
+          histgeo: { p1: 16, p2: 17, ex1: 34, p3: 17, p4: 18, ex2: 35 },
+          arts: { p1: 9, p2: 9, ex1: 18, p3: 9, p4: 10, ex2: 19 },
+        }
+      },
+      {
+        id: 'st-2',
+        matricule: 'RDC-2026-002',
+        nom: 'ILUNGA',
+        postnom: 'MWAMBA',
+        prenom: 'Christian',
+        sex: 'M',
+        dob: '2014-08-23',
+        className: '6ème Primaire',
+        grades: {
+          fr: { p1: 29, p2: 30, ex1: 58, p3: 31, p4: 32, ex2: 62 },
+          math: { p1: 31, p2: 30, ex1: 60, p3: 32, p4: 31, ex2: 64 },
+          eveil: { p1: 15, p2: 16, ex1: 30, p3: 16, p4: 15, ex2: 32 },
+          sciences: { p1: 14, p2: 15, ex1: 29, p3: 15, p4: 16, ex2: 31 },
+          histgeo: { p1: 15, p2: 14, ex1: 28, p3: 15, p4: 15, ex2: 30 },
+          arts: { p1: 8, p2: 8, ex1: 16, p3: 8, p4: 9, ex2: 17 },
+        }
+      },
+      {
+        id: 'st-3',
+        matricule: 'RDC-2026-003',
+        nom: 'KASONGO',
+        postnom: 'NSENGA',
+        prenom: 'Béatrice',
+        sex: 'F',
+        dob: '2015-01-19',
+        className: '6ème Primaire',
+        grades: {
+          fr: { p1: 22, p2: 24, ex1: 45, p3: 23, p4: 25, ex2: 48 },
+          math: { p1: 20, p2: 21, ex1: 42, p3: 22, p4: 24, ex2: 46 },
+          eveil: { p1: 12, p2: 13, ex1: 25, p3: 13, p4: 14, ex2: 27 },
+          sciences: { p1: 11, p2: 12, ex1: 23, p3: 12, p4: 13, ex2: 25 },
+          histgeo: { p1: 12, p2: 11, ex1: 22, p3: 12, p4: 13, ex2: 24 },
+          arts: { p1: 7, p2: 7, ex1: 14, p3: 7, p4: 8, ex2: 15 },
+        }
+      },
+      {
+        id: 'st-4',
+        matricule: 'RDC-2026-004',
+        nom: 'TSHIBANGU',
+        postnom: 'KALALA',
+        prenom: 'Emmanuel',
+        sex: 'M',
+        dob: '2014-11-04',
+        className: '6ème Primaire',
+        grades: {
+          fr: { p1: 16, p2: 17, ex1: 32, p3: 18, p4: 17, ex2: 34 },
+          math: { p1: 14, p2: 15, ex1: 28, p3: 15, p4: 16, ex2: 30 },
+          eveil: { p1: 9, p2: 10, ex1: 18, p3: 9, p4: 10, ex2: 19 },
+          sciences: { p1: 8, p2: 9, ex1: 17, p3: 9, p4: 9, ex2: 18 },
+          histgeo: { p1: 9, p2: 8, ex1: 16, p3: 9, p4: 9, ex2: 17 },
+          arts: { p1: 5, p2: 6, ex1: 11, p3: 6, p4: 6, ex2: 12 },
+        }
+      },
+      {
+        id: 'st-5',
+        matricule: 'RDC-2026-005',
+        nom: 'MBAYO',
+        postnom: 'LUBAMBA',
+        prenom: 'Miriam',
+        sex: 'F',
+        dob: '2014-03-30',
+        className: '6ème Primaire',
+        grades: {
+          fr: { p1: 31, p2: 32, ex1: 63, p3: 33, p4: 34, ex2: 66 },
+          math: { p1: 29, p2: 31, ex1: 60, p3: 30, p4: 32, ex2: 63 },
+          eveil: { p1: 16, p2: 17, ex1: 33, p3: 17, p4: 17, ex2: 34 },
+          sciences: { p1: 16, p2: 16, ex1: 32, p3: 16, p4: 17, ex2: 33 },
+          histgeo: { p1: 15, p2: 16, ex1: 31, p3: 16, p4: 16, ex2: 32 },
+          arts: { p1: 8, p2: 9, ex1: 17, p3: 9, p4: 9, ex2: 18 },
+        }
+      }
+    ];
+
+    let appState = {
+      school: {
+        name: 'Complexe Scolaire Les Érudits',
+        province: 'Province Éducationnelle • RDC (EPST)',
+        year: '2026 - 2027',
+        director: 'M. KABWE Jean-Pierre'
+      },
+      activeClass: '6ème Primaire',
+      activeTab: 'eleves',
+      subjects: JSON.parse(JSON.stringify(DEFAULT_SUBJECTS)),
+      students: JSON.parse(JSON.stringify(DEMO_STUDENTS))
+    };
+
+    // Charger depuis localStorage
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          appState = { ...appState, ...parsed };
+        }
+      } catch (e) {
+        console.error('Erreur chargement sauvegarde:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Erreur sauvegarde:', e);
+      }
+    }
+
+    // 2. SYSTÈME DE CALCUL OFFICIEL RDC (EPST)
+    // Calcule les points et maxima selon la portée (p1, p2, sem1, p3, p4, sem2, annuel)
+    function computeStudentScore(student, scope = 'annuel') {
+      let totalObtained = 0;
+      let totalMax = 0;
+
+      appState.subjects.forEach(sub => {
+        const g = (student.grades && student.grades[sub.id]) || {};
+        const p1 = Number(g.p1) || 0;
+        const p2 = Number(g.p2) || 0;
+        const ex1 = Number(g.ex1) || 0;
+        const p3 = Number(g.p3) || 0;
+        const p4 = Number(g.p4) || 0;
+        const ex2 = Number(g.ex2) || 0;
+
+        const m = Number(sub.max) || 0;
+
+        if (scope === 'p1') {
+          totalObtained += p1;
+          totalMax += m;
+        } else if (scope === 'p2') {
+          totalObtained += p2;
+          totalMax += m;
+        } else if (scope === 'sem1') {
+          // Semestre 1 = P1 + P2 + Exam1 (où Exam1 = 2x max période)
+          totalObtained += (p1 + p2 + ex1);
+          totalMax += (m * 4);
+        } else if (scope === 'p3') {
+          totalObtained += p3;
+          totalMax += m;
+        } else if (scope === 'p4') {
+          totalObtained += p4;
+          totalMax += m;
+        } else if (scope === 'sem2') {
+          // Semestre 2 = P3 + P4 + Exam2
+          totalObtained += (p3 + p4 + ex2);
+          totalMax += (m * 4);
+        } else {
+          // Proclamation Annuelle = Semestre 1 + Semestre 2 (Total = 8x max période)
+          totalObtained += (p1 + p2 + ex1 + p3 + p4 + ex2);
+          totalMax += (m * 8);
+        }
+      });
+
+      const percentage = totalMax > 0 ? (totalObtained / totalMax) * 100 : 0;
+      return {
+        obtained: Math.round(totalObtained * 10) / 10,
+        max: totalMax,
+        percentage: Math.round(percentage * 10) / 10,
+        mention: getRDCMention(percentage)
+      };
+    }
+
+    function getRDCMention(pct) {
+      if (pct >= 80) {
+        return {
+          label: 'Grande Distinction',
+          decision: 'Admis(e)',
+          badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+          passed: true
+        };
+      } else if (pct >= 70) {
+        return {
+          label: 'Distinction',
+          decision: 'Admis(e)',
+          badgeClass: 'bg-teal-50 text-teal-800 border-teal-200',
+          passed: true
+        };
+      } else if (pct >= 50) {
+        return {
+          label: 'Satisfaction',
+          decision: 'Admis(e)',
+          badgeClass: 'bg-sky-50 text-sky-800 border-sky-200',
+          passed: true
+        };
+      } else {
+        return {
+          label: 'Ajourné(e)',
+          decision: 'Double la classe',
+          badgeClass: 'bg-rose-50 text-rose-800 border-rose-200',
+          passed: false
+        };
+      }
+    }
+
+    // Retourne les élèves de la classe active triés par mérite avec gestion des ex-aequo
+    function getRankedClassStudents(scope = 'annuel') {
+      const classStudents = appState.students.filter(s => s.className === appState.activeClass);
+      const scored = classStudents.map(s => ({
+        ...s,
+        result: computeStudentScore(s, scope)
+      }));
+
+      scored.sort((a, b) => b.result.percentage - a.result.percentage);
+
+      let currentRank = 1;
+      scored.forEach((item, index) => {
+        if (index > 0 && item.result.percentage < scored[index - 1].result.percentage) {
+          currentRank = index + 1;
+        }
+        item.rank = currentRank;
+      });
+
+      return scored;
+    }
+
+    // 3. NAVIGATION & RENDU GLOBAL
+    function switchTab(tabName) {
+      appState.activeTab = tabName;
+      saveState();
+
+      ['eleves', 'cotation', 'proclamation', 'parametres'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const deskBtn = document.getElementById(`desk-tab-${t}`);
+        const mobBtn = document.getElementById(`mob-tab-${t}`);
+
+        if (t === tabName) {
+          view.classList.remove('hidden');
+          deskBtn.classList.add('bg-[#1E293B]', 'text-white', 'shadow-xs');
+          deskBtn.classList.remove('text-slate-600', 'hover:bg-slate-200/60');
+          mobBtn.classList.add('text-[#2D6A4F]', 'bg-emerald-50/80');
+          mobBtn.classList.remove('text-slate-500');
+        } else {
+          view.classList.add('hidden');
+          deskBtn.classList.remove('bg-[#1E293B]', 'text-white', 'shadow-xs');
+          deskBtn.classList.add('text-slate-600', 'hover:bg-slate-200/60');
+          mobBtn.classList.remove('text-[#2D6A4F]', 'bg-emerald-50/80');
+          mobBtn.classList.add('text-slate-500');
+        }
+      });
+
+      refreshAllViews();
+    }
+
+    function changeClass(newClass) {
+      appState.activeClass = newClass;
+      saveState();
+      refreshAllViews();
+    }
+
+    function refreshAllViews() {
+      updateHeaderAndKPIs();
+      renderStudents();
+      renderGradeEntry();
+      renderProclamation();
+      renderSettings();
+      lucide.createIcons();
+    }
+
+    function updateHeaderAndKPIs() {
+      document.getElementById('header-school-name').textContent = appState.school.name;
+      document.getElementById('header-school-meta').textContent = `${appState.school.province} • Année ${appState.school.year}`;
+      document.getElementById('class-selector').value = appState.activeClass;
+
+      const scope = document.getElementById('proclamation-scope')?.value || 'annuel';
+      const ranked = getRankedClassStudents(scope);
+      const total = ranked.length;
+      const girls = ranked.filter(s => s.sex === 'F').length;
+      const boys = ranked.filter(s => s.sex === 'M').length;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-gender').textContent = `${girls} Fille${girls > 1 ? 's' : ''} • ${boys} Garçon${boys > 1 ? 's' : ''}`;
+
+      if (total === 0) {
+        document.getElementById('kpi-pass-rate').textContent = '0%';
+        document.getElementById('kpi-pass-count').textContent = 'Aucun élève inscrit';
+        document.getElementById('kpi-avg').textContent = '0%';
+        document.getElementById('kpi-top-score').textContent = '0%';
+        document.getElementById('kpi-top-student').textContent = '—';
+        return;
+      }
+
+      const passed = ranked.filter(s => s.result.mention.passed).length;
+      const failed = total - passed;
+      const passRate = Math.round((passed / total) * 100);
+      const sumPct = ranked.reduce((acc, s) => acc + s.result.percentage, 0);
+      const avgPct = Math.round((sumPct / total) * 10) / 10;
+      const top = ranked[0];
+
+      document.getElementById('kpi-pass-rate').textContent = `${passRate}%`;
+      document.getElementById('kpi-pass-count').textContent = `${passed} admis / ${failed} ajourné${failed > 1 ? 's' : ''}`;
+      document.getElementById('kpi-avg').textContent = `${avgPct}%`;
+      document.getElementById('kpi-top-score').textContent = `${top.result.percentage}%`;
+      document.getElementById('kpi-top-student').textContent = `${top.nom} ${top.postnom} ${top.prenom}`;
+    }
+
+    // 4. RENDU REGISTRE DES ÉLÈVES
+    function renderStudents() {
+      const query = (document.getElementById('search-student').value || '').toLowerCase();
+      const ranked = getRankedClassStudents('annuel').filter(s => {
+        const fullName = `${s.nom} ${s.postnom} ${s.prenom} ${s.matricule}`.toLowerCase();
+        return fullName.includes(query);
+      });
+
+      const container = document.getElementById('students-list');
+      if (ranked.length === 0) {
+        container.innerHTML = `
+          <div class="col-span-full bg-white p-8 rounded-2xl border border-dashed border-slate-300 text-center space-y-2">
+            <p class="text-sm font-semibold text-slate-600">Aucun élève trouvé dans cette classe.</p>
+            <p class="text-xs text-slate-400">Cliquez sur « Inscrire un élève » pour ajouter un dossier.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = ranked.map(s => `
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between gap-3 hover:border-slate-300 transition-all">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block text-[11px] font-semibold text-slate-400 tracking-wide">${s.matricule}</span>
+              <h3 class="text-sm font-bold text-[#1E293B] mt-0.5">${s.nom} ${s.postnom} ${s.prenom}</h3>
+              <p class="text-xs text-slate-500 mt-0.5">${s.sex === 'F' ? 'Fille' : 'Garçon'} ${s.dob ? '• Né(e) le ' + s.dob : ''}</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg text-xs font-bold border ${s.result.mention.badgeClass}">
+              ${s.result.percentage}%
+            </span>
+          </div>
+
+          <div class="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+            <button onclick="openBulletinModal('${s.id}')"
+              class="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2D6A4F] hover:bg-emerald-50 px-2.5 py-1.5 rounded-lg transition-colors">
+              <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Bulletin
+            </button>
+
+            <div class="flex items-center gap-1">
+              <button onclick="openStudentModal('${s.id}')" title="Modifier"
+                class="p-1.5 text-slate-500 hover:text-[#1E293B] hover:bg-slate-100 rounded-lg transition-colors">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="askDeleteStudent('${s.id}')" title="Supprimer"
+                class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // 5. RENDU GRILLE DE SAISIE DES POINTS
+    function renderGradeEntry() {
+      const evalKey = document.getElementById('eval-selector').value;
+      const isExam = (evalKey === 'ex1' || evalKey === 'ex2');
+      const multiplier = isExam ? 2 : 1;
+
+      const classStudents = appState.students.filter(s => s.className === appState.activeClass);
+      const thead = document.getElementById('grade-table-head');
+      const tbody = document.getElementById('grade-table-body');
+
+      thead.innerHTML = `
+        <th class="py-3 px-4 sticky left-0 bg-[#F8FAFC] z-10 min-w-[180px]">Élève</th>
+        ${appState.subjects.map(sub => `
+          <th class="py-3 px-2.5 text-center min-w-[95px]">
+            <div class="truncate max-w-[110px] mx-auto" title="${sub.name}">${sub.name.split('(')[0].trim()}</div>
+            <span class="text-[11px] font-normal text-slate-400">/${sub.max * multiplier}</span>
+          </th>
+        `).join('')}
+        <th class="py-3 px-4 text-right min-w-[95px]">Total</th>
+      `;
+
+      if (classStudents.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="${appState.subjects.length + 2}" class="py-8 text-center text-slate-400 text-sm">
+              Aucun élève inscrit en ${appState.activeClass}.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = classStudents.map(s => {
+        let rowSum = 0;
+        let rowMax = 0;
+
+        const cells = appState.subjects.map(sub => {
+          const maxAllowed = sub.max * multiplier;
+          const val = (s.grades && s.grades[sub.id] && s.grades[sub.id][evalKey] !== undefined)
+            ? s.grades[sub.id][evalKey]
+            : '';
+
+          if (val !== '') {
+            rowSum += Number(val);
+          }
+          rowMax += maxAllowed;
+
+          const isLow = val !== '' && Number(val) < (maxAllowed / 2);
+
+          return `
+            <td class="py-2 px-2 text-center">
+              <input type="number" step="0.5" min="0" max="${maxAllowed}" value="${val}"
+                onchange="updateGrade('${s.id}', '${sub.id}', '${evalKey}', this.value, ${maxAllowed})"
+                placeholder="—"
+                class="w-16 text-center py-1.5 px-1 rounded-xl border text-sm font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[#2D6A4F]/30 ${
+                  isLow ? 'bg-rose-50/70 border-rose-200 text-rose-800' : 'bg-[#F8FAFC] border-slate-200 text-[#1E293B]'
+                }" />
+            </td>
+          `;
+        }).join('');
+
+        const pct = rowMax > 0 ? Math.round((rowSum / rowMax) * 1000) / 10 : 0;
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="py-2.5 px-4 font-semibold text-[#1E293B] sticky left-0 bg-white z-10">
+              ${s.nom} ${s.postnom} <span class="font-normal text-slate-500">${s.prenom}</span>
+            </td>
+            ${cells}
+            <td class="py-2.5 px-4 text-right font-bold text-[#1E293B]" id="row-total-${s.id}">
+              ${Math.round(rowSum * 10) / 10}/${rowMax}
+              <span class="block text-[11px] font-semibold ${pct >= 50 ? 'text-[#2D6A4F]' : 'text-rose-600'}">${pct}%</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateGrade(studentId, subjectId, evalKey, rawValue, maxAllowed) {
+      const student = appState.students.find(s => s.id === studentId);
+      if (!student) return;
+
+      if (!student.grades) student.grades = {};
+      if (!student.grades[subjectId]) student.grades[subjectId] = {};
+
+      if (rawValue === '') {
+        delete student.grades[subjectId][evalKey];
+      } else {
+        let num = parseFloat(rawValue);
+        if (isNaN(num) || num < 0) num = 0;
+        if (num > maxAllowed) {
+          num = maxAllowed;
+          showToast(`Note plafonnée au maximum autorisé (${maxAllowed})`);
+        }
+        student.grades[subjectId][evalKey] = num;
+      }
+
+      saveState();
+      renderGradeEntry();
+      updateHeaderAndKPIs();
+    }
+
+    // 6. RENDU PROCLAMATION OFFICIELLE & PALMARÈS
+    function renderProclamation() {
+      const scope = document.getElementById('proclamation-scope').value;
+      const ranked = getRankedClassStudents(scope);
+      const tbody = document.getElementById('palmares-body');
+
+      if (ranked.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="py-8 text-center text-slate-400 text-sm">
+              Aucun élève à proclamer dans cette classe.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = ranked.map(s => {
+        const rankSuffix = s.rank === 1 ? 'er' : 'ème';
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3 px-4 font-extrabold text-[#1E293B]">
+              ${s.rank}<sup class="text-[10px] font-semibold">${rankSuffix}</sup>
+            </td>
+            <td class="py-3 px-4 text-xs font-mono text-slate-500">${s.matricule}</td>
+            <td class="py-3 px-4 font-bold text-[#1E293B]">${s.nom} ${s.postnom} ${s.prenom}</td>
+            <td class="py-3 px-4 text-center text-xs font-semibold text-slate-600">${s.sex}</td>
+            <td class="py-3 px-4 text-right font-medium text-slate-700">${s.result.obtained} / ${s.result.max}</td>
+            <td class="py-3 px-4 text-right font-extrabold text-[#1E293B]">${s.result.percentage}%</td>
+            <td class="py-3 px-4">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border ${s.result.mention.badgeClass}">
+                ${s.result.mention.label}
+              </span>
+            </td>
+            <td class="py-3 px-4 text-right">
+              <button onclick="openBulletinModal('${s.id}')"
+                class="inline-flex items-center gap-1 text-xs font-semibold text-[#2D6A4F] hover:underline">
+                <i data-lucide="file-text" class="w-3.5 h-3.5"></i> Voir
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      updateHeaderAndKPIs();
+    }
+
+    // 7. BULLETIN SCOLAIRE OFFICIEL RDC & IMPRESSION PALMARÈS
+    function openBulletinModal(studentId) {
+      const ranked = getRankedClassStudents('annuel');
+      const student = ranked.find(s => s.id === studentId);
+      if (!student) return;
+
+      const resSem1 = computeStudentScore(student, 'sem1');
+      const resSem2 = computeStudentScore(student, 'sem2');
+      const resAnnuel = student.result;
+
+      const rowsHTML = appState.subjects.map(sub => {
+        const g = (student.grades && student.grades[sub.id]) || {};
+        const m = sub.max;
+        const p1 = Number(g.p1) || 0;
+        const p2 = Number(g.p2) || 0;
+        const ex1 = Number(g.ex1) || 0;
+        const totS1 = p1 + p2 + ex1;
+
+        const p3 = Number(g.p3) || 0;
+        const p4 = Number(g.p4) || 0;
+        const ex2 = Number(g.ex2) || 0;
+        const totS2 = p3 + p4 + ex2;
+
+        const totGen = totS1 + totS2;
+
+        return `
+          <tr class="border-b border-slate-200 text-xs">
+            <td class="py-2 px-2.5 font-semibold text-slate-800 border-r border-slate-200">${sub.name}</td>
+            <td class="py-2 px-1.5 text-center border-r border-slate-200">${p1}/${m}</td>
+            <td class="py-2 px-1.5 text-center border-r border-slate-200">${p2}/${m}</td>
+            <td class="py-2 px-1.5 text-center border-r border-slate-200">${ex1}/${m * 2}</td>
+            <td class="py-2 px-1.5 text-center font-bold bg-slate-50 border-r border-slate-200">${totS1}/${m * 4}</td>
+            <td class="py-2 px-1.5 text-center border-r border-slate-200">${p3}/${m}</td>
+            <td class="py-2 px-1.5 text-center border-r border-slate-200">${p4}/${m}</td>
+            <td class="py-2 px-1.5 text-center border-r border-slate-200">${ex2}/${m * 2}</td>
+            <td class="py-2 px-1.5 text-center font-bold bg-slate-50 border-r border-slate-200">${totS2}/${m * 4}</td>
+            <td class="py-2 px-2 text-center font-extrabold bg-emerald-50/40">${totGen}/${m * 8}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const printZone = document.getElementById('print-zone');
+      printZone.innerHTML = `
+        <div class="border-2 border-slate-800 p-4 sm:p-6 rounded-xl space-y-5">
+          <!-- En-tête officiel République Démocratique du Congo -->
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b-2 border-slate-800 pb-4 gap-3">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-slate-600">République Démocratique du Congo</p>
+              <p class="text-xs font-semibold text-slate-700">Ministère de l'Éducation Nationale et Nouvelle Citoyenneté (EPST)</p>
+              <h2 class="text-lg font-extrabold text-slate-900 mt-1">${appState.school.name}</h2>
+              <p class="text-xs text-slate-500">${appState.school.province}</p>
+            </div>
+            <div class="text-left sm:text-right">
+              <span class="inline-block px-3 py-1 bg-slate-800 text-white text-xs font-bold uppercase rounded-md">
+                Bulletin Scolaire Primaire
+              </span>
+              <p class="text-xs font-semibold text-slate-700 mt-1.5">Année Scolaire : ${appState.school.year}</p>
+              <p class="text-xs font-bold text-[#2D6A4F]">Classe : ${student.className}</p>
+            </div>
+          </div>
+
+          <!-- Identité de l'élève -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-lg border border-slate-200 text-xs">
+            <div><span class="text-slate-500">Élève :</span> <strong class="text-sm uppercase">${student.nom} ${student.postnom} ${student.prenom}</strong></div>
+            <div><span class="text-slate-500">N° Matricule :</span> <strong>${student.matricule}</strong></div>
+            <div><span class="text-slate-500">Sexe :</span> <strong>${student.sex === 'F' ? 'Féminin (F)' : 'Masculin (M)'}</strong></div>
+            <div><span class="text-slate-500">Date de naissance :</span> <strong>${student.dob || 'Non renseignée'}</strong></div>
+          </div>
+
+          <!-- Grille des points -->
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse border border-slate-300 text-left">
+              <thead>
+                <tr class="bg-slate-100 text-[11px] font-bold text-slate-700 border-b border-slate-300">
+                  <th rowspan="2" class="py-2 px-2.5 border-r border-slate-300">Branches</th>
+                  <th colspan="4" class="py-1.5 px-2 text-center border-r border-slate-300">1er Semestre</th>
+                  <th colspan="4" class="py-1.5 px-2 text-center border-r border-slate-300">2ème Semestre</th>
+                  <th rowspan="2" class="py-2 px-2 text-center bg-slate-200/70">Total Général</th>
+                </tr>
+                <tr class="bg-slate-50 text-[10px] font-semibold text-slate-600 border-b border-slate-300">
+                  <th class="py-1 px-1 text-center border-r border-slate-300">1ère P.</th>
+                  <th class="py-1 px-1 text-center border-r border-slate-300">2ème P.</th>
+                  <th class="py-1 px-1 text-center border-r border-slate-300">Exam 1</th>
+                  <th class="py-1 px-1 text-center border-r border-slate-300 bg-slate-100">Tot. S1</th>
+                  <th class="py-1 px-1 text-center border-r border-slate-300">3ème P.</th>
+                  <th class="py-1 px-1 text-center border-r border-slate-300">4ème P.</th>
+                  <th class="py-1 px-1 text-center border-r border-slate-300">Exam 2</th>
+                  <th class="py-1 px-1 text-center border-r border-slate-300 bg-slate-100">Tot. S2</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHTML}
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Synthèse et Décision de Proclamation -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <p class="text-slate-500">1er Semestre</p>
+              <p class="text-sm font-bold text-slate-800">${resSem1.obtained} / ${resSem1.max} (${resSem1.percentage}%)</p>
+            </div>
+            <div class="p-3 rounded-lg border border-slate-200 bg-slate-50">
+              <p class="text-slate-500">2ème Semestre</p>
+              <p class="text-sm font-bold text-slate-800">${resSem2.obtained} / ${resSem2.max} (${resSem2.percentage}%)</p>
+            </div>
+            <div class="p-3 rounded-lg border-2 ${resAnnuel.mention.passed ? 'border-[#2D6A4F] bg-emerald-50/50' : 'border-rose-300 bg-rose-50/50'}">
+              <p class="text-slate-600 font-semibold">Résultat Annuel & Place</p>
+              <p class="text-base font-extrabold text-slate-900">${resAnnuel.percentage}% • ${student.rank}${student.rank === 1 ? 'er' : 'ème'} / ${ranked.length}</p>
+              <p class="text-xs font-bold mt-0.5 ${resAnnuel.mention.passed ? 'text-[#2D6A4F]' : 'text-rose-700'}">
+                ${resAnnuel.mention.label} — ${resAnnuel.mention.decision}
+              </p>
+            </div>
+          </div>
+
+          <!-- Signatures -->
+          <div class="pt-4 grid grid-cols-2 gap-6 text-xs text-slate-600">
+            <div>
+              <p class="font-semibold">Signature des Parents / Tuteur :</p>
+              <div class="h-12 border-b border-dashed border-slate-300 mt-4 w-44"></div>
+            </div>
+            <div class="text-right">
+              <p class="font-semibold">Le Directeur / La Directrice :</p>
+              <p class="font-bold text-slate-800 mt-1">${appState.school.director}</p>
+              <p class="text-[10px] text-slate-400 mt-6">Sceau de l'école</p>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById('bulletin-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function printPalmares() {
+      const scopeSelect = document.getElementById('proclamation-scope');
+      const scopeLabel = scopeSelect.options[scopeSelect.selectedIndex].text;
+      const ranked = getRankedClassStudents(scopeSelect.value);
+
+      const printZone = document.getElementById('print-zone');
+      printZone.innerHTML = `
+        <div class="p-4 space-y-4">
+          <div class="text-center border-b-2 border-slate-800 pb-3">
+            <p class="text-xs font-bold uppercase text-slate-600">République Démocratique du Congo • EPST</p>
+            <h2 class="text-xl font-extrabold text-slate-900">${appState.school.name}</h2>
+            <p class="text-xs text-slate-500">${appState.school.province} • Année Scolaire ${appState.school.year}</p>
+            <h3 class="text-base font-bold uppercase mt-2 bg-slate-100 py-1.5 rounded-lg">
+              Palmarès Officiel — ${appState.activeClass} (${scopeLabel})
+            </h3>
+          </div>
+
+          <table class="w-full border-collapse border border-slate-300 text-xs text-left">
+            <thead>
+              <tr class="bg-slate-100 font-bold border-b border-slate-300">
+                <th class="py-2 px-2.5 border-r border-slate-300">Place</th>
+                <th class="py-2 px-2.5 border-r border-slate-300">Matricule</th>
+                <th class="py-2 px-2.5 border-r border-slate-300">Nom, Post-nom & Prénom</th>
+                <th class="py-2 px-2 text-center border-r border-slate-300">Sexe</th>
+                <th class="py-2 px-2.5 text-right border-r border-slate-300">Points</th>
+                <th class="py-2 px-2.5 text-right border-r border-slate-300">%</th>
+                <th class="py-2 px-2.5">Mention & Décision</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ranked.map(s => `
+                <tr class="border-b border-slate-200">
+                  <td class="py-2 px-2.5 font-bold border-r border-slate-200">${s.rank}${s.rank === 1 ? 'er' : 'ème'}</td>
+                  <td class="py-2 px-2.5 border-r border-slate-200">${s.matricule}</td>
+                  <td class="py-2 px-2.5 font-semibold border-r border-slate-200">${s.nom} ${s.postnom} ${s.prenom}</td>
+                  <td class="py-2 px-2 text-center border-r border-slate-200">${s.sex}</td>
+                  <td class="py-2 px-2.5 text-right border-r border-slate-200">${s.result.obtained}/${s.result.max}</td>
+                  <td class="py-2 px-2.5 text-right font-bold border-r border-slate-200">${s.result.percentage}%</td>
+                  <td class="py-2 px-2.5 font-semibold">${s.result.mention.label} (${s.result.mention.decision})</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <div class="pt-6 flex justify-between text-xs text-slate-600">
+            <div>Fait le ${new Date().toLocaleDateString('fr-FR')}</div>
+            <div class="text-right font-bold text-slate-800">La Direction : ${appState.school.director}</div>
+          </div>
+        </div>
+      `;
+
+      const modal = document.getElementById('bulletin-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+      setTimeout(() => window.print(), 250);
+    }
+
+    function closeBulletinModal() {
+      const modal = document.getElementById('bulletin-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // 8. GESTION MODALE ÉLÈVE (AJOUT / ÉDITION / SUPPRESSION)
+    function openStudentModal(studentId = null) {
+      const modal = document.getElementById('student-modal');
+      const title = document.getElementById('modal-student-title');
+
+      if (studentId) {
+        const s = appState.students.find(st => st.id === studentId);
+        if (!s) return;
+        title.textContent = 'Modifier le dossier élève';
+        document.getElementById('form-student-id').value = s.id;
+        document.getElementById('form-student-matricule').value = s.matricule;
+        document.getElementById('form-student-sex').value = s.sex;
+        document.getElementById('form-student-nom').value = s.nom;
+        document.getElementById('form-student-postnom').value = s.postnom;
+        document.getElementById('form-student-prenom').value = s.prenom;
+        document.getElementById('form-student-dob').value = s.dob || '';
+        document.getElementById('form-student-class').value = s.className;
+      } else {
+        title.textContent = 'Inscrire un nouvel élève';
+        const nextNum = String(appState.students.length + 1).padStart(3, '0');
+        document.getElementById('form-student-id').value = '';
+        document.getElementById('form-student-matricule').value = `RDC-2026-${nextNum}`;
+        document.getElementById('form-student-sex').value = 'M';
+        document.getElementById('form-student-nom').value = '';
+        document.getElementById('form-student-postnom').value = '';
+        document.getElementById('form-student-prenom').value = '';
+        document.getElementById('form-student-dob').value = '';
+        document.getElementById('form-student-class').value = appState.activeClass;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeStudentModal() {
+      const modal = document.getElementById('student-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveStudentForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('form-student-id').value;
+      const matricule = document.getElementById('form-student-matricule').value.trim();
+      const sex = document.getElementById('form-student-sex').value;
+      const nom = document.getElementById('form-student-nom').value.trim().toUpperCase();
+      const postnom = document.getElementById('form-student-postnom').value.trim().toUpperCase();
+      const prenom = document.getElementById('form-student-prenom').value.trim();
+      const dob = document.getElementById('form-student-dob').value;
+      const className = document.getElementById('form-student-class').value;
+
+      if (id) {
+        const idx = appState.students.findIndex(s => s.id === id);
+        if (idx !== -1) {
+          appState.students[idx] = {
+            ...appState.students[idx],
+            matricule, sex, nom, postnom, prenom, dob, className
+          };
+          showToast('Dossier élève mis à jour');
+        }
+      } else {
+        appState.students.push({
+          id: 'st-' + Date.now(),
+          matricule,
+          sex,
+          nom,
+          postnom,
+          prenom,
+          dob,
+          className,
+          grades: {}
+        });
+        showToast('Élève inscrit avec succès');
+      }
+
+      appState.activeClass = className;
+      saveState();
+      closeStudentModal();
+      refreshAllViews();
+    }
+
+    function askDeleteStudent(studentId) {
+      const s = appState.students.find(st => st.id === studentId);
+      if (!s) return;
+      openConfirmModal(
+        'Supprimer cet élève ?',
+        `Voulez-vous vraiment supprimer le dossier de ${s.nom} ${s.postnom} ${s.prenom} ainsi que toutes ses notes ?`,
+        () => {
+          appState.students = appState.students.filter(st => st.id !== studentId);
+          saveState();
+          refreshAllViews();
+          showToast('Élève supprimé');
+        }
+      );
+    }
+
+    // 9. PARAMÈTRES DE L'ÉCOLE, EXPORT CSV / JSON & RÉINITIALISATION
+    function renderSettings() {
+      document.getElementById('set-school-name').value = appState.school.name;
+      document.getElementById('set-school-province').value = appState.school.province;
+      document.getElementById('set-school-year').value = appState.school.year;
+      document.getElementById('set-school-director').value = appState.school.director;
+
+      const list = document.getElementById('subjects-config-list');
+      list.innerHTML = appState.subjects.map(sub => `
+        <div class="flex items-center justify-between gap-3 bg-[#F8FAFC] p-2.5 rounded-xl border border-slate-200/70">
+          <span class="text-xs font-semibold text-[#1E293B] flex-1">${sub.name}</span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] text-slate-400">Max/Pér :</span>
+            <input type="number" min="5" max="100" data-sub-id="${sub.id}" value="${sub.max}"
+              class="sub-max-input w-16 text-center py-1 px-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-[#1E293B]" />
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function saveSchoolSettings() {
+      appState.school.name = document.getElementById('set-school-name').value.trim() || 'École Primaire';
+      appState.school.province = document.getElementById('set-school-province').value.trim();
+      appState.school.year = document.getElementById('set-school-year').value.trim();
+      appState.school.director = document.getElementById('set-school-director').value.trim();
+      saveState();
+      refreshAllViews();
+      showToast('Paramètres de l’école enregistrés');
+    }
+
+    function saveSubjectsConfig() {
+      const inputs = document.querySelectorAll('.sub-max-input');
+      inputs.forEach(inp => {
+        const subId = inp.getAttribute('data-sub-id');
+        const val = parseInt(inp.value, 10);
+        const sub = appState.subjects.find(s => s.id === subId);
+        if (sub && !isNaN(val) && val > 0) {
+          sub.max = val;
+        }
+      });
+      saveState();
+      refreshAllViews();
+      showToast('Barème des branches mis à jour');
+    }
+
+    function exportPalmaresCSV() {
+      const scope = document.getElementById('proclamation-scope').value;
+      const ranked = getRankedClassStudents(scope);
+      let csv = 'Place;Matricule;Nom;Post-nom;Prenom;Sexe;Points Obtenus;Maximum;Pourcentage;Mention;Decision\n';
+      ranked.forEach(s => {
+        csv += `${s.rank};${s.matricule};${s.nom};${s.postnom};${s.prenom};${s.sex};${s.result.obtained};${s.result.max};${s.result.percentage}%;${s.result.mention.label};${s.result.mention.decision}\n`;
+      });
+
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Palmares_${appState.activeClass.replace(/\s+/g, '_')}_${scope}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Fichier Excel (CSV) téléchargé');
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(appState, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Sauvegarde_Ecole_RDC_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Sauvegarde complète téléchargée');
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const imported = JSON.parse(e.target.result);
+          if (imported.students && imported.subjects) {
+            appState = imported;
+            saveState();
+            refreshAllViews();
+            showToast('Données restaurées avec succès');
+          } else {
+            showToast('Fichier invalide');
+          }
+        } catch {
+          showToast('Erreur lors de la lecture du fichier');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function askResetAll() {
+      openConfirmModal(
+        'Vider la liste des élèves ?',
+        'Cette action supprimera tous les élèves enregistrés (y compris les exemples de démonstration) pour démarrer une année vierge.',
+        () => {
+          appState.students = [];
+          saveState();
+          refreshAllViews();
+          showToast('Liste des élèves vidée');
+        }
+      );
+    }
+
+    // 10. UTILITAIRES MODALE DE CONFIRMATION & TOAST
+    let confirmCallback = null;
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirm-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    document.getElementById('confirm-ok-btn').addEventListener('click', () => {
+      if (confirmCallback) confirmCallback();
+      closeConfirmModal();
+    });
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      toast.classList.add('flex');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+        toast.classList.remove('flex');
+      }, 2800);
+    }
+
+    // Démarrage de l'application
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      switchTab(appState.activeTab || 'eleves');
+    });
+  </script>
+</body>
+</html>
+```
